@@ -73,6 +73,7 @@ dial.addEventListener('pointermove', (e) => { if (dial.hasPointerCapture(e.point
 document.addEventListener('wheel', (e) => { if (e.target.closest('#dial, #sheets')) { if (e.ctrlKey || (!e.target.closest('#dial') && getComputedStyle(document.body).overflowY !== 'hidden')) return; e.preventDefault(); seek(ui.U + Math.sign(e.deltaY) * 0.01); } }, { passive: false });
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input') || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'Escape') showPart(null);
   const step = { ArrowRight: 0.005, ArrowUp: 0.005, ArrowLeft: -0.005, ArrowDown: -0.005 }[e.key];
   if (step) { seek(ui.U + step * (e.shiftKey ? 5 : 1)); e.preventDefault(); }
   else if (e.key === ' ' && !e.target.matches('button')) { setPlaying(!ui.playing); e.preventDefault(); }
@@ -97,11 +98,47 @@ function begin(canvas, opt) {
   return { P: pen(c, { hatch: pattern, hatch2: mirror, labels: ui.show.labels, U: ui.U, ...opt }), W: w / k, H: h / k, k };
 }
 function drawModel(s) {
-  const opt = { labels: ui.show.labels, mode: ui.mode, U: ui.U, u: s.u, time: ui.time, at: stateAt, nMax: axes.nMax };
+  const opt = { labels: ui.show.labels, mode: ui.mode, U: ui.U, u: s.u, time: ui.time, at: stateAt, nMax: axes.nMax, parts: PARTS[ui.id], hits: [] };
   const b = begin($('model'), opt); if (!b) return;
   b.P.c.translate((b.W - SHEET.w) / 2, (b.H - SHEET.h) / 2);
   DRAW[ui.id](b.P, s, opt);
+  placeParts(opt.hits, b);
 }
+/* Nad popisky leží průhledná tlačítka, takže vysvětlivky fungují myší, dotykem i z klávesnice. */
+let partsKey = '', openPart = null, partHits = { list: [] };
+function placeParts(hits, b) {
+  const key = [ui.id, ui.mode, b.W, b.H, b.k, hits.map((h) => h.s)].join();
+  const cv = $('model'), ox = cv.offsetLeft + (b.W - SHEET.w) / 2 * b.k, oy = cv.offsetTop + (b.H - SHEET.h) / 2 * b.k;
+  partHits = { list: hits, ox, oy, k: b.k }; // součástky se hýbou, proto se ukládá každý snímek
+  if (key === partsKey) return;
+  partsKey = key; showPart(null);
+  $('parts').replaceChildren(...hits.map((h) => {
+    const e = document.createElement('button');
+    e.setAttribute('aria-label', h.s + ', vysvětlivka'); e.setAttribute('aria-expanded', false); e.dataset.part = h.s;
+    Object.assign(e.style, { left: ox + h.x * b.k - 4 + 'px', top: oy + h.y * b.k + 'px', width: h.w * b.k + 8 + 'px', height: h.h * b.k + 'px' });
+    e.onclick = () => showPart(openPart === e ? null : e); return e;
+  }));
+}
+function showPart(e) {
+  openPart?.setAttribute('aria-expanded', false);
+  openPart = e; const tip = $('partTip'); tip.hidden = !e;
+  if (!e) return;
+  e.setAttribute('aria-expanded', true);
+  $('partName').textContent = e.dataset.part.replace('● ', ''); $('partText').textContent = PARTS[ui.id][e.dataset.part];
+  // bublina se položí co nejblíž popisku, ale tak, aby nezakryla popisek ani samotnou součástku
+  const box = $('sheetModel'), w = tip.offsetWidth, h = tip.offsetHeight, t = partHits.list.find((q) => q.s === e.dataset.part)?.target;
+  const L = e.offsetLeft, T = e.offsetTop, Rt = L + e.offsetWidth, Bt = T + e.offsetHeight, gap = (a0, a1, b0, b1) => Math.max(0, a0 - b1, b0 - a1);
+  let best = Infinity, pos = [10, 34];
+  for (let x = 10; x <= box.clientWidth - w - 10; x += 8) for (let y = 34; y <= box.clientHeight - h - 10; y += 8) {
+    const dL = Math.hypot(gap(x, x + w, L, Rt), gap(y, y + h, T, Bt));
+    let cost = dL + (dL < 4 ? 2000 : 0);
+    if (t) { const tx = partHits.ox + t[0] * partHits.k, ty = partHits.oy + t[1] * partHits.k; cost += 20 * Math.max(0, 55 - Math.hypot(gap(x, x + w, tx, tx), gap(y, y + h, ty, ty))); }
+    if (cost < best) { best = cost; pos = [x, y]; }
+  }
+  tip.style.left = pos[0] + 'px'; tip.style.top = pos[1] + 'px';
+}
+$('model').addEventListener('click', () => showPart(null));
+$('partClose').onclick = () => { const e = openPart; showPart(null); e?.focus(); };
 
 let pvMap = null;
 /* Lednička: skupenství chladiva v logaritmickém p-V diagramu. */
@@ -230,7 +267,7 @@ function frame(now) {
     dirty = false;
     const s = stateAt(ui.U), v = dt * 0.9 * Math.sqrt(s.T / 300);
     if (!reduced) for (const m of MOL) { m.x += m.vx * v; m.y += m.vy * v; }
-    if (ui.show.sheetModel) drawModel(s);
+    if (ui.show.sheetModel) drawModel(s); else if (openPart) showPart(null);
     if (ui.show.sheetPv) drawPv(s);
     const [kx, ky] = polar(s.u, 74), [hx, hy] = polar(s.u, 42);
     const K = $('dialKnob'), Hd = $('dialHand'); K.setAttribute('cx', kx); K.setAttribute('cy', ky);

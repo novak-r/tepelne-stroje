@@ -47,6 +47,11 @@ function pen(c, opt) {
       c.font = `${o.bold ? 600 : 400} ${o.size || 16}px ${FONT}`; c.textAlign = o.align || 'center'; c.textBaseline = 'middle';
       if (o.halo !== false) { c.strokeStyle = PAPER; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeText(s, x, y); c.lineJoin = 'miter'; }
       c.fillStyle = o.col || INK; c.fillText(s, x, y);
+      if (opt.parts?.[s]) { // popisek s vysvětlivkou: tečkované podtržení, klikací plochu přidá app.js
+        const w = c.measureText(s).width, x0 = o.align === 'right' ? x - w : o.align === 'left' ? x : x - w / 2, h = o.size || 16;
+        P.line([[x0, y + h * 0.62], [x0 + w, y + h * 0.62]], { stroke: DIM, w: 1.3, dash: [1.5, 3] });
+        opt.hits.push({ s, target: o.target, x: x0, y: y - h * 0.7, w, h: h * 1.5 });
+      }
     },
     /* Popisek s odkazovou čarou: text u (x,y), špička míří na (tx,ty). */
     label(s, x, y, tx, ty, o = {}) {
@@ -54,7 +59,7 @@ function pen(c, opt) {
       const left = tx > x;
       P.line([[x + (left ? 4 : -4), y], [tx, ty]], { stroke: DIM, w: 1.1 });
       P.circle(tx, ty, 2.4, { fill: DIM, stroke: null });
-      P.text(s, x, y, { align: left ? 'right' : 'left', size: 18.5, col: o.col });
+      P.text(s, x, y, { align: left ? 'right' : 'left', size: 18.5, col: o.col, target: [tx, ty] });
     },
     note(s, x, y, o) { if (opt.labels) P.text(s, x, y, { size: 18, col: DIM, ...o }); },
     /* Molekuly v obdélníku w × h, jejich počet odpovídá n. */

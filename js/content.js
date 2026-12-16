@@ -137,4 +137,61 @@ const TEXT = {
     energy: { ideal: 'ε říká, kolikrát víc tepla lednička odčerpá, než spotřebuje práce. Osy grafu jsou logaritmické, plocha smyčky proto není práce.' },
   },
 };
-if (typeof module !== 'undefined') module.exports = { TEXT };
+/* Vysvětlivky součástek. Klíč je přesný text popisku v draw.js. */
+const ENGINE_PARTS = {
+  'sací ventil': 'Otevírá přívod do válce. Otevřený je jen při sání, jinak ho pružina drží zavřený.',
+  'výfukový ventil': 'Pouští spaliny z válce do výfuku. Otevírá se na konci expanze a při výfuku.',
+  'vačka': 'Výstupkem stlačí ventil a tím ho otevře. Otáčí se poloviční rychlostí než klika, protože každý ventil se otevírá jednou za dvě otáčky.',
+  'chladicí kapalina': 'Odvádí teplo ze stěn válce, aby se motor nepřehřál. Toto teplo už nevykoná práci.',
+  'píst': 'Uzavírá válec a přenáší tlak plynu na ojnici. Pístní kroužky po stranách těsní, aby plyn neunikal.',
+  'ojnice': 'Spojuje píst s klikou. Přeměňuje přímočarý pohyb pístu na otáčení.',
+  'kliková hřídel': 'Otáčí se a odvádí práci z motoru. Protizávaží vyvažuje píst a ojnici, setrvačnost pomáhá překonat doby, kdy motor práci nekoná.',
+  'olej': 'Maže pohyblivé části, zmenšuje tření a pomáhá motor chladit.',
+  'HÚ': 'Horní úvrať: nejvyšší poloha pístu. Objem plynu je nejmenší a píst tu obrací směr.',
+  'DÚ': 'Dolní úvrať: nejnižší poloha pístu. Objem plynu je největší a píst tu obrací směr.',
+};
+const PARTS = {
+  carnot: {
+    'tepelně izolované stěny': 'Nepropouštějí teplo. Plyn ho může vyměňovat jen přes dno válce.',
+    'vodivé dno': 'Dobře vede teplo. Podle toho, na čem válec stojí, plyn teplo přijímá, odevzdává, nebo je izolovaný.',
+    'píst (bez tření)': 'Uzavírá plyn a přenáší práci. Tření zanedbáváme, aby se žádná práce neztrácela.',
+  },
+  stirling: {
+    'regenerátor': 'Jemná kovová síťka. Horký plyn v ní při průchodu uloží teplo a studený si ho při cestě zpět vyzvedne. Tím se šetří palivo.',
+    'horký válec 900 K': 'Zvenku ho zahřívá hořák. Plyn se tu rozpíná a tlačí na píst.',
+    'studený válec 300 K': 'Žebra ho ochlazují. Plyn se tu stlačuje, a protože je studený, stojí to méně práce.',
+    'hořák, Q₁': 'Dodává teplo zvenku. Palivo se nedostane dovnitř motoru, zdrojem tepla proto může být i slunce nebo dřevo.',
+    'chladič, Q₂': 'Žebra zvětšují povrch válce a předávají teplo Q₂ okolnímu vzduchu.',
+    'společný klikový čep': 'Nese ojnice obou pístů. Válce svírají pravý úhel, proto je studený píst za horkým o čtvrt otáčky pozadu.',
+    'setrvačník': 'Těžké kolo. Díky setrvačnosti se motor otáčí i ve chvílích, kdy plyn práci nekoná.',
+  },
+  steam: {
+    'pára z kotle 1,0 MPa, 350 °C': 'Přehřátá pára o vysokém tlaku. Vzniká v kotli, kde se teplem z paliva vypařuje voda.',
+    'šoupátko': 'Klouže sem a tam a střídavě připojuje jednu stranu válce k přívodu páry a druhou k výfuku.',
+    'výstředník': 'Kotouč nasazený na hřídeli mimo střed. Při otáčení posouvá šoupátko ve správném okamžiku.',
+    'křižák': 'Pohybuje se ve vedení a spojuje pístní tyč s ojnicí. Díky němu se pístní tyč nevychyluje do stran.',
+    'setrvačník': 'Těžké kolo. Vyrovnává chod a převede stroj přes úvratě, ve kterých pára kliku neroztáčí.',
+    'píst': 'Pára na něj tlačí střídavě z obou stran, proto se stroj nazývá dvojčinný.',
+    'výfuk páry': 'Tudy odchází použitá pára ven nebo do kondenzátoru. Odnáší nevyužité teplo Q₂.',
+    'sledovaná (levá) komora': 'Část válce, pro kterou platí p-V diagram. V pravé komoře probíhá totéž o půl otáčky později.',
+  },
+  otto: { ...ENGINE_PARTS, 'svíčka': 'Na konci komprese v ní přeskočí elektrická jiskra, která zapálí směs.' },
+  diesel: { ...ENGINE_PARTS, 'vstřikovač': 'Pod vysokým tlakem rozpráší naftu do horkého vzduchu. Nafta se sama vznítí, motor proto nepotřebuje svíčku.' },
+  brayton: {
+    'kompresor': 'Světlé lopatky se otáčejí a ženou vzduch dozadu, tmavé stojí a usměrňují ho. Řadu po řadě tak roste tlak.',
+    'palivo': 'Trvale se vstřikuje do stlačeného vzduchu, většinou jde o letecký petrolej.',
+    'spalovací komora': 'Palivo tu hoří nepřetržitě. Otvory ve vnitřní stěně přivádějí další vzduch, který chladí stěny i spaliny.',
+    'turbína': 'Horké spaliny roztáčejí její lopatky. Získanou práci předá hřídelí kompresoru.',
+    'tryska': 'Plyn se v ní rozpíná a zrychluje. Motor ho žene dozadu a podle zákona akce a reakce je sám tlačen dopředu.',
+    'společný hřídel': 'Spojuje turbínu s kompresorem, otáčejí se proto společně.',
+    '● sledovaný vzduch': 'Stále stejné množství vzduchu, pro které platí p-V diagram. Velikost kroužku naznačuje jeho objem, barva teplotu.',
+  },
+  fridge: {
+    'výparník −10 °C': 'Chladivo se v něm při nízkém tlaku vypařuje a odebírá k tomu teplo z vnitřku ledničky.',
+    'kondenzátor 50 °C': 'Mřížka na zadní stěně. Chladivo v ní kapalní a předává teplo místnosti, proto je vzadu teplo.',
+    'kapilára': 'Dlouhá tenká trubička. Brzdí průtok, a tak udržuje rozdíl tlaků mezi kondenzátorem a výparníkem.',
+    'kompresor': 'Elektromotor pohání píst, který nasává chladné páry a stlačuje je. Je to ta část, která vrčí a spotřebovává elektřinu.',
+    'izolace': 'Pěna ve stěnách zpomaluje pronikání tepla z místnosti dovnitř.',
+  },
+};
+if (typeof module !== 'undefined') module.exports = { TEXT, PARTS };
