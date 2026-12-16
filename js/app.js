@@ -110,14 +110,16 @@ function placeParts(hits, b) {
   const key = [ui.id, ui.mode, b.W, b.H, b.k, hits.map((h) => h.s)].join();
   const cv = $('model'), ox = cv.offsetLeft + (b.W - SHEET.w) / 2 * b.k, oy = cv.offsetTop + (b.H - SHEET.h) / 2 * b.k;
   partHits = { list: hits, ox, oy, k: b.k }; // součástky se hýbou, proto se ukládá každý snímek
-  if (key === partsKey) return;
-  partsKey = key; showPart(null);
-  $('parts').replaceChildren(...hits.map((h) => {
-    const e = document.createElement('button');
-    e.setAttribute('aria-label', h.s + ', vysvětlivka'); e.setAttribute('aria-expanded', false); e.dataset.part = h.s;
-    Object.assign(e.style, { left: ox + h.x * b.k - 4 + 'px', top: oy + h.y * b.k + 'px', width: h.w * b.k + 8 + 'px', height: h.h * b.k + 'px' });
-    e.onclick = () => showPart(openPart === e ? null : e); return e;
-  }));
+  if (key !== partsKey) {
+    partsKey = key; showPart(null);
+    $('parts').replaceChildren(...hits.map((h) => {
+      const e = document.createElement('button');
+      e.setAttribute('aria-label', h.s + ', vysvětlivka'); e.setAttribute('aria-expanded', false); e.dataset.part = h.s;
+      e.onclick = () => showPart(openPart === e ? null : e); return e;
+    }));
+  }
+  // klikací plocha musí v každém snímku ležet tam, kde je popisek právě nakreslený
+  hits.forEach((h, i) => Object.assign($('parts').children[i].style, { left: ox + h.x * b.k - 4 + 'px', top: oy + h.y * b.k + 'px', width: h.w * b.k + 8 + 'px', height: h.h * b.k + 'px' }));
 }
 function showPart(e) {
   openPart?.setAttribute('aria-expanded', false);

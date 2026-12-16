@@ -56,10 +56,11 @@ function pen(c, opt) {
     /* Popisek s odkazovou čarou: text u (x,y), špička míří na (tx,ty). */
     label(s, x, y, tx, ty, o = {}) {
       if (!opt.labels) return;
+      // o.mid: text je na středu a čára vychází shora či zdola, takže popisek pohyblivé součástky nepřeskakuje ze strany na stranu
       const left = tx > x;
-      P.line([[x + (left ? 4 : -4), y], [tx, ty]], { stroke: DIM, w: 1.1 });
+      P.line([o.mid ? [x, y + (ty > y ? 15 : -13)] : [x + (left ? 4 : -4), y], [tx, ty]], { stroke: DIM, w: 1.1 });
       P.circle(tx, ty, 2.4, { fill: DIM, stroke: null });
-      P.text(s, x, y, { align: left ? 'right' : 'left', size: 18.5, col: o.col, target: [tx, ty] });
+      P.text(s, x, y, { align: o.mid ? 'center' : left ? 'right' : 'left', size: 18.5, col: o.col, target: [tx, ty] });
     },
     note(s, x, y, o) { if (opt.labels) P.text(s, x, y, { size: 18, col: DIM, ...o }); },
     /* Molekuly v obdélníku w × h, jejich počet odpovídá n. */
@@ -253,8 +254,8 @@ DRAW.steam = (P, s, opt) => {
   rod(P, cross, cy, cx - r * Math.cos(th), cy - r * Math.sin(th));
   P.circle(cx, cy, 9, { fill: PAPER });
   P.label('pára z kotle 1,0 MPa, 350 °C', 200, 104, 162, 112);
-  P.label('šoupátko', 300, 150, v + 36, yv - 38); P.label('výstředník', 610, 226, ex + 6, ey - 33);
-  P.label('křižák', 372, 440, cross, cy + 14); P.label('setrvačník', 530, 530, cx - 50, cy + 98);
+  P.label('šoupátko', 300, 150, v + 36, yv - 38); P.label('výstředník', 610, 226, ex + 6, ey - 33, { mid: true });
+  P.label('křižák', 372, 440, cross, cy + 14, { mid: true }); P.label('setrvačník', 530, 530, cx - 50, cy + 98);
   P.label('píst', 290, 474, px + 14, 424); P.label('výfuk páry', 300, 304, mid + 6, 278);
   if (opt.labels) { P.line([[78, 466], [78, 428]], { stroke: INK, w: 1.2 }); P.circle(78, 428, 2.4, { fill: INK, stroke: null }); }
   P.note('sledovaná (levá) komora', 40, 530, { align: 'left', col: INK }); if (opt.labels) P.line([[78, 520], [78, 466]], { stroke: INK, w: 1.2 });
