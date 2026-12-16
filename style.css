@@ -1,0 +1,114 @@
+:root {
+  --paper: #0f3f78; --deep: #0b315f; --ink: #eaf4ff; --dim: #a9cbee; --line: #6f9fd0; --fuel: #ffd66b; --ph: 12rem;
+  font-size: clamp(14px, min(1.15vw, 2.05vh), 26px);
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  height: 100dvh; display: flex; flex-direction: column; gap: .6rem; padding: .7rem; overflow: hidden;
+  color: var(--ink); font: 1rem/1.35 Bahnschrift, "DIN Alternate", "Barlow", "Segoe UI", sans-serif;
+  background: linear-gradient(rgba(234,244,255,.09) 1px, transparent 1px) 0 0 / 80px 80px, linear-gradient(90deg, rgba(234,244,255,.09) 1px, transparent 1px) 0 0 / 80px 80px,
+    linear-gradient(rgba(234,244,255,.04) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgba(234,244,255,.04) 1px, transparent 1px) 0 0 / 16px 16px, var(--paper);
+}
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); padding: .3rem .65rem; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { background: rgba(234,244,255,.14); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--fuel); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* název bez rámečku, stroje jako záložky, druh děje jako žlutý přepínač */
+header { display: flex; align-items: center; gap: 1.1rem; flex: none; }
+h1 { font-size: 1.5rem; line-height: 1; font-weight: 700; white-space: nowrap; }
+nav { display: flex; flex: 1; flex-wrap: wrap; border: 1.5px solid var(--ink); background: var(--paper); }
+nav button:last-child { border-right: 0; }
+nav button { border: 0; border-right: 1px solid var(--line); flex: 1 1 auto; }
+.switch { display: flex; align-items: center; color: var(--fuel); }
+.switch span { margin-right: .5rem; }
+.switch button { border-color: var(--fuel); padding: .15rem .7rem; border-radius: 1rem 0 0 1rem; }
+.switch button:last-child { border-radius: 0 1rem 1rem 0; border-left: 0; }
+nav button[aria-pressed=true] { background: var(--ink); color: var(--deep); font-weight: 600; }
+.switch button[aria-pressed=true] { background: var(--fuel); color: var(--deep); font-weight: 600; }
+.sheet.off { visibility: hidden; }
+
+#sheets { flex: 1 1 0; min-height: 0; display: flex; gap: .6rem; }
+.sheet { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; border: 1.5px solid var(--ink); outline: 1px solid var(--line); outline-offset: -6px; }
+.sheet h2 { position: absolute; left: 14px; top: 11px; font-size: 1.05rem; font-weight: 600; z-index: 1; }
+.sheet canvas { position: absolute; left: 8px; top: calc(11px + 1.5rem); width: calc(100% - 16px); height: calc(100% - 19px - 1.5rem); }
+#pv { cursor: grab; touch-action: none; }
+
+footer { display: flex; gap: .9rem; flex: none; align-items: center; }
+#dial { width: clamp(150px, 25vh, 290px); flex: none; touch-action: none; cursor: grab; border-radius: 50%; user-select: none; }
+#dialSegs path { fill: none; stroke-width: 15; opacity: .5; }
+#dialSegs path.on { opacity: 1; stroke-width: 20; }
+#dialSegs text { fill: var(--ink); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#dialDir path { fill: none; stroke: var(--ink); stroke-width: 3; }
+#dialDir .head { fill: var(--ink); stroke: none; }
+#dialHand { stroke: var(--ink); stroke-width: 3; }
+#dialKnob { fill: var(--ink); stroke: var(--deep); stroke-width: 4; }
+#play { cursor: pointer; }
+#play circle { fill: var(--deep); stroke: var(--ink); stroke-width: 2; }
+#play:hover circle { fill: #1c5593; }
+#playIcon { fill: var(--ink); pointer-events: none; }
+
+#deck { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+#phases, #toggles { display: flex; flex-wrap: wrap; gap: .35rem; }
+#phases button { flex: 1 1 auto; border-color: var(--c); border-bottom-width: 4px; background: var(--paper); }
+#phases button[aria-current=true] { background: var(--c); color: #082747; font-weight: 600; }
+#tools { display: flex; align-items: center; gap: .35rem .6rem; }
+#toggles button { padding: .1rem .45rem; font-size: .92rem; }
+#toggles button::before { content: "☐ "; }
+#toggles button[aria-pressed=true]::before { content: "☑ "; }
+#toggles button[aria-pressed=true] { background: rgba(234,244,255,.16); border-color: var(--ink); }
+#tools label { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+#speed { width: 6rem; accent-color: var(--ink); }
+#speedOut { min-width: 2.6rem; }
+
+/* pevná výška: velikost výkresů nezávisí na zapnutých panelech ani na délce textu */
+#panels { display: flex; gap: .5rem; height: var(--ph); }
+.panel { flex: 1 1 0; min-width: 0; border: 1px solid var(--line); background: rgba(11,49,95,.82); padding: .45rem .75rem; overflow: auto; }
+#panelText, #panelEnergy { flex-grow: 1.35; }
+.panel h3 { font-size: 1rem; font-weight: 600; margin-bottom: .2rem; }
+.law { color: var(--fuel); }
+.law span { display: inline-block; border: 1px solid currentColor; border-radius: .25rem; padding: 0 .35rem; margin-right: .25rem; line-height: 1.2; }
+sup { font-size: .7em; line-height: 0; }
+.small { font-size: .86rem; line-height: 1.28; color: var(--dim); margin-top: .25rem; }
+#vals { display: grid; grid-template-columns: auto 1fr auto; gap: .1rem .7rem; align-items: baseline; }
+#vals dt { font-style: italic; font-size: 1.2rem; }
+#vals dd { font-size: 1.25rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#vals dd + dd { font-size: .95rem; color: var(--dim); min-width: 4.4rem; }
+#eq { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; font-variant-numeric: tabular-nums; }
+#eq .row { white-space: nowrap; display: flex; justify-content: space-between; gap: .6rem; }
+.bar { height: .55rem; background: rgba(234,244,255,.15); }
+.bar i { display: block; height: 100%; background: var(--c, var(--ink)); }
+#energy { display: grid; grid-template-columns: auto 1fr auto; gap: .15rem .6rem; align-items: center; font-variant-numeric: tabular-nums; }
+#energy b { grid-column: 1 / -1; font-weight: 600; color: var(--fuel); }
+
+/* všechny čtyři panely najednou: úspornější písmo */
+#panels:not(:has([hidden])) { #vals { column-gap: .4rem; } #vals dd { font-size: 1.04rem; min-width: 0; } #vals dd + dd { font-size: .88rem; } #eq .row { font-size: .88rem; } #energyNote { font-size: .8rem; line-height: 1.22; } #panelText { line-height: 1.28; } }
+
+/* úzké obrazovky: místo jedné obrazovky se stránka posouvá */
+@media (max-width: 900px), (max-height: 520px) {
+  body { height: auto; overflow: auto; }
+  header, footer, #panels, #tools { flex-wrap: wrap; }
+  h1 { flex-basis: 100%; border: 0; }
+  #sheets { flex-direction: column; flex: none; }
+  .sheet { flex: none; height: max(300px, 78vw); max-height: 90vh; }
+  footer { justify-content: center; }
+  #deck { flex-basis: 100%; }
+  .panel { flex-basis: 260px; }
+  #panels { height: auto; }
+  .sheet.off { display: none; }
+}
+/* starší projektory 4 : 3 */
+@media (min-width: 901px) and (max-width: 1150px) {
+  :root { --ph: 15rem; }
+  h1, .switch span { display: none; }
+  header { gap: .6rem; }
+  nav { flex-wrap: nowrap; }
+  nav button, .switch button { padding: .35rem .4rem; font-size: .93rem; }
+  #tools > span { display: none; }
+  #toggles { gap: .25rem; } #toggles button { padding: .1rem .3rem; font-size: .84rem; }
+  #speed { width: 4rem; }
+  #vals { column-gap: .4rem; } #vals dd { font-size: 1.05rem; } #vals dd + dd { min-width: 0; font-size: .88rem; } #eq .row { font-size: .88rem; }
+  .panel { padding: .4rem .5rem; }
+  #panels:not(:has([hidden])) { #vals dd { font-size: 1rem; min-width: 0; } #vals span { display: none; } #vals { gap: .1rem .35rem; } #energy { font-size: .84rem; } #eq .row { font-size: .77rem; gap: .2rem; } #panelEq h3 { font-size: .9rem; } .bar { min-width: 1.2rem; } }
+}
